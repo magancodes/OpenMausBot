@@ -299,14 +299,20 @@ class _NewRoutineDialogState extends State<_NewRoutineDialog> {
               decoration: const InputDecoration(labelText: 'Name'),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              value: _botId,
+            InputDecorator(
               decoration: const InputDecoration(labelText: 'Bot'),
-              items: [
-                for (final bot in widget.bots)
-                  DropdownMenuItem(value: bot.id, child: Text(bot.name)),
-              ],
-              onChanged: (value) => setState(() => _botId = value ?? _botId),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: _botId,
+                  isExpanded: true,
+                  items: [
+                    for (final bot in widget.bots)
+                      DropdownMenuItem(value: bot.id, child: Text(bot.name)),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => _botId = value ?? _botId),
+                ),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -317,17 +323,22 @@ class _NewRoutineDialogState extends State<_NewRoutineDialog> {
               decoration: const InputDecoration(labelText: 'Instructions'),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<int>(
-              value: _minutes,
+            InputDecorator(
               decoration: const InputDecoration(labelText: 'Runs'),
-              items: const [
-                DropdownMenuItem(value: 60, child: Text('Every hour')),
-                DropdownMenuItem(value: 360, child: Text('Every 6 hours')),
-                DropdownMenuItem(value: 1440, child: Text('Every day')),
-                DropdownMenuItem(value: 10080, child: Text('Every week')),
-              ],
-              onChanged: (value) =>
-                  setState(() => _minutes = value ?? _minutes),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<int>(
+                  value: _minutes,
+                  isExpanded: true,
+                  items: const [
+                    DropdownMenuItem(value: 60, child: Text('Every hour')),
+                    DropdownMenuItem(value: 360, child: Text('Every 6 hours')),
+                    DropdownMenuItem(value: 1440, child: Text('Every day')),
+                    DropdownMenuItem(value: 10080, child: Text('Every week')),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => _minutes = value ?? _minutes),
+                ),
+              ),
             ),
           ],
         ),
