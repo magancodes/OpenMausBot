@@ -1,17 +1,15 @@
 import 'package:flutter/material.dart';
 
 import 'app.dart';
-import 'connection/connection_store.dart';
-import 'connection/link_source.dart';
-import 'network/companion_client.dart';
+import 'standalone/direct_client.dart';
+import 'standalone/direct_store.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(
     MausBotApp(
-      connectionStore: SecureConnectionStore(),
-      linkSource: AndroidLinkSource(),
-      companionClient: CompanionClient(),
+      store: SecureDirectStore(),
+      client: ProviderChatClient(),
     ),
   );
 }

@@ -1,85 +1,71 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
-import 'connection/connection_profile.dart';
-import 'connection/connection_store.dart';
-import 'connection/link_source.dart';
-import 'home/home_screen.dart';
-import 'network/companion_client.dart';
-import 'onboarding/onboarding_screen.dart';
+import 'standalone/direct_chat_screen.dart';
+import 'standalone/direct_client.dart';
+import 'standalone/direct_store.dart';
+import 'standalone/provider_profile.dart';
+import 'standalone/provider_setup_screen.dart';
 import 'theme/maus_theme.dart';
 
 class MausBotApp extends StatefulWidget {
   const MausBotApp({
-    required this.connectionStore,
-    required this.linkSource,
-    required this.companionClient,
+    required this.store,
+    required this.client,
     super.key,
   });
 
-  final ConnectionStore connectionStore;
-  final LinkSource linkSource;
-  final CompanionClient companionClient;
+  final DirectStore store;
+  final DirectChatClient client;
 
   @override
   State<MausBotApp> createState() => _MausBotAppState();
 }
 
 class _MausBotAppState extends State<MausBotApp> {
-  StreamSubscription<Uri>? _linkSubscription;
-  ConnectionProfile? _profile;
-  Uri? _incomingLink;
+  ProviderProfile? _profile;
   bool _loading = true;
+  bool _editing = false;
 
   @override
   void initState() {
     super.initState();
-    _linkSubscription = widget.linkSource.links.listen(_receiveLink);
     _restore();
   }
 
   Future<void> _restore() async {
-    final results = await Future.wait<Object?>([
-      widget.connectionStore.read(),
-      widget.linkSource.initialLink(),
-    ]);
+    final profile = await widget.store.readProfile();
     if (!mounted) return;
     setState(() {
-      _profile = results[0] as ConnectionProfile?;
-      _incomingLink = results[1] as Uri?;
+      _profile = profile;
       _loading = false;
     });
   }
 
-  void _receiveLink(Uri link) {
-    if (!mounted) return;
-    setState(() {
-      _incomingLink = link;
-      _profile = null;
-    });
-  }
-
-  Future<void> _connected(ConnectionProfile profile) async {
-    await widget.connectionStore.write(profile);
+  Future<void> _save(ProviderProfile profile) async {
+    await widget.store.writeProfile(profile);
     if (!mounted) return;
     setState(() {
       _profile = profile;
-      _incomingLink = null;
+      _editing = false;
     });
   }
 
-  Future<void> _disconnect() async {
-    await widget.connectionStore.clear();
+  Future<void> _forget() async {
+    widget.client.cancelActive();
+    await Future.wait([
+      widget.store.clearProfile(),
+      widget.store.clearMessages(),
+    ]);
     if (!mounted) return;
-    setState(() => _profile = null);
+    setState(() {
+      _profile = null;
+      _editing = false;
+    });
   }
 
   @override
   void dispose() {
-    _linkSubscription?.cancel();
-    widget.linkSource.dispose();
-    widget.companionClient.close();
+    widget.client.close();
     super.dispose();
   }
 
@@ -87,34 +73,28 @@ class _MausBotAppState extends State<MausBotApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'OpenMausBot',
+      title: 'Maus',
       theme: MausTheme.light,
       darkTheme: MausTheme.dark,
       themeMode: ThemeMode.system,
       home: _loading
-          ? const _LaunchScreen()
-          : _profile == null
-              ? OnboardingScreen(
-                  initialLink: _incomingLink,
-                  client: widget.companionClient,
-                  onConnected: _connected,
+          ? const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            )
+          : _profile == null || _editing
+              ? ProviderSetupScreen(
+                  initialProfile: _editing ? _profile : null,
+                  onSaved: _save,
+                  onCancel:
+                      _editing ? () => setState(() => _editing = false) : null,
+                  onForget: _editing ? _forget : null,
                 )
-              : HomeScreen(
+              : DirectChatScreen(
                   profile: _profile!,
-                  client: widget.companionClient,
-                  onDisconnect: _disconnect,
+                  client: widget.client,
+                  store: widget.store,
+                  onConfigure: () => setState(() => _editing = true),
                 ),
-    );
-  }
-}
-
-class _LaunchScreen extends StatelessWidget {
-  const _LaunchScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: CircularProgressIndicator()),
     );
   }
 }
